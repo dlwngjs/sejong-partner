@@ -1,0 +1,12 @@
+# 백업 파일
+*.bak.md
+
+# 외부에서 받은 스킬
+.claude/skills/
+
+# 개인 로컬 설정
+.claude/settings.local.json
+
+# IDE
+.idea/
+*.iml

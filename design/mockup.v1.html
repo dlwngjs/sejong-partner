@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>세종 제휴지도 목업</title>
+<style>
+:root { --primary: #C3002F; --primary-soft: #FDECEF; --text: #222; --sub: #6b6b6b; --line: #e8e8e8; }
+* { box-sizing: border-box; margin: 0; }
+body { font-family: system-ui, "Malgun Gothic", sans-serif; color: var(--text); background: #ddd; }
+button, input { font: inherit; }
+button { cursor: pointer; border: 0; background: none; color: inherit; }
+.app { position: relative; max-width: 420px; height: 100vh; margin: auto; overflow: hidden; background: #fff; }
+/* 실제 구현에서는 이 영역에 Kakao 지도가 들어간다 */
+.map { position: absolute; inset: 0; background: #eef0ea repeating-linear-gradient(35deg, transparent 0 70px, #fff 70px 82px); }
+.pin { position: absolute; width: 30px; height: 30px; border-radius: 50% 50% 50% 0; rotate: -45deg; background: var(--primary); border: 3px solid #fff; box-shadow: 0 2px 6px #0004; }
+.top { position: absolute; top: 12px; left: 12px; right: 12px; }
+.search { width: 100%; padding: 14px 16px; border: 2px solid var(--primary); border-radius: 12px; box-shadow: 0 2px 8px #0002; }
+.chips { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; }
+.chip { white-space: nowrap; padding: 7px 13px; border-radius: 20px; background: #fff; box-shadow: 0 1px 4px #0003; }
+.chip[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 60px; max-height: 52%; overflow-y: auto; background: #fff; border-radius: 20px 20px 0 0; box-shadow: 0 -3px 12px #0002; padding: 8px 16px 16px; }
+.sheet.full { top: 0; max-height: none; border-radius: 0; box-shadow: none; z-index: 1; }
+.handle { width: 40px; height: 4px; border-radius: 2px; background: #ccc; margin: 0 auto 10px; }
+.item { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.info { flex: 1; }
+.info small { color: var(--sub); }
+.benefit { display: inline-block; margin-top: 6px; padding: 4px 8px; border-radius: 6px; background: var(--primary-soft); color: var(--primary); font-size: 14px; }
+.star { font-size: 24px; color: var(--primary); }
+.tabs { position: absolute; bottom: 0; left: 0; right: 0; height: 60px; display: flex; border-top: 1px solid var(--line); background: #fff; z-index: 2; }
+.tabs button { flex: 1; color: var(--sub); }
+.tabs button[aria-selected="true"] { color: var(--primary); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="mapView">
+    <div class="map" aria-label="지도 영역(목업)">
+      <span class="pin" style="top:28%;left:30%"></span>
+      <span class="pin" style="top:36%;left:62%"></span>
+      <span class="pin" style="top:22%;left:74%"></span>
+    </div>
+    <div class="top">
+      <input class="search" type="search" placeholder="매장명 검색" aria-label="매장명 검색">
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+  <main class="sheet" id="sheet"></main>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="map" aria-selected="true">지도</button>
+    <button role="tab" data-tab="online" aria-selected="false">온라인 제휴</button>
+    <button role="tab" data-tab="fav" aria-selected="false">즐겨찾기</button>
+  </nav>
+</div>
+<script>
+// 더미 데이터
+const partners = [
+  { id: 1, name: '샘플 국밥', category: '음식', region: '세종대', benefit: '10% 할인', until: '2027-06-30' },
+  { id: 2, name: '샘플 커피', category: '카페', region: '건대', benefit: '아메리카노 500원 할인', until: '2027-06-30' },
+  { id: 3, name: '샘플 헤어', category: '뷰티', region: '성수', benefit: '커트 20% 할인', until: '2027-06-30' },
+  { id: 4, name: '샘플 인강', category: '교육', region: '온라인', benefit: '1개월 무료 이용', until: '2027-06-30', online: true },
+];
+const favorites = new Set(JSON.parse(localStorage.getItem('favorites') || '[]'));
+let tab = 'map', category = '전체', keyword = '';
+
+function render() {
+  const list = partners.filter(p =>
+    (tab === 'fav' ? favorites.has(p.id) : !!p.online === (tab === 'online')) &&
+    (tab !== 'map' || ((category === '전체' || p.category === category) && p.name.includes(keyword))));
+  mapView.hidden = tab !== 'map';
+  sheet.classList.toggle('full', tab !== 'map');
+  sheet.innerHTML = '<div class="handle"></div>' + (list.map(p => `
+    <div class="item">
+      <div class="info"><b>${p.name}</b> <small>${p.category} · ${p.region}</small><br>
+        <span class="benefit">${p.benefit}</span><br><small>${p.until}까지</small></div>
+      <button class="star" data-fav="${p.id}" aria-pressed="${favorites.has(p.id)}" aria-label="${p.name} 즐겨찾기">${favorites.has(p.id) ? '★' : '☆'}</button>
+    </div>`).join('') || '<p>표시할 제휴처가 없습니다.</p>');
+  chips.innerHTML = ['전체', '음식', '카페', '뷰티', '문화', '기타'].map(c =>
+    `<button class="chip" data-cat="${c}" aria-pressed="${c === category}">${c}</button>`).join('');
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.tab) {
+    tab = b.dataset.tab;
+    document.querySelectorAll('[role=tab]').forEach(t => t.setAttribute('aria-selected', t === b));
+  }
+  if (b.dataset.cat) category = b.dataset.cat;
+  if (b.dataset.fav) {
+    const id = Number(b.dataset.fav);
+    favorites.has(id) ? favorites.delete(id) : favorites.add(id);
+    localStorage.setItem('favorites', JSON.stringify([...favorites]));
+  }
+  render();
+});
+document.querySelector('.search').addEventListener('input', e => { keyword = e.target.value.trim(); render(); });
+render();
+</script>
+</body>
+</html>

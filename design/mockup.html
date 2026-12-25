@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>세종 제휴지도</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root {
+  --crimson: #C3002F; --crimson-deep: #8E0A26; --crimson-soft: #FCEBEE;
+  --ink: #1F191A; --sub: #6E6466; --line: #EBE6E7; --surface: #FFFFFF; --fill: #F5F2F3;
+  --shadow: 0 4px 16px rgba(50, 10, 20, .16);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { font: 16px/1.5 "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif; color: var(--ink); background: #D9D4D5; word-break: keep-all; }
+button, input, textarea { font: inherit; color: inherit; }
+button, a.btn { cursor: pointer; border: 0; background: none; text-decoration: none; }
+:focus-visible { outline: 3px solid var(--crimson); outline-offset: 2px; }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.app { position: relative; max-width: 430px; height: 100vh; height: 100dvh; margin: auto; overflow: hidden; background: var(--surface); }
+
+/* 지도 (실제 구현에서는 Kakao 지도) */
+.map { position: absolute; inset: 0; }
+.map > svg { width: 100%; height: 100%; stroke: none; }
+.pin { position: absolute; translate: -50% -100%; min-width: 44px; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.pin b { padding: 5px 11px; border-radius: 999px; background: var(--crimson); color: #fff; font-size: 14px; border: 2px solid #fff; box-shadow: var(--shadow); white-space: nowrap; }
+.pin::after { content: ""; border: 6px solid transparent; border-top-color: var(--crimson); border-bottom: 0; }
+.pin.on { z-index: 1; }
+.pin.on b { background: var(--ink); font-size: 16px; padding: 7px 14px; }
+.pin.on::after { border-top-color: var(--ink); }
+
+/* 상단 검색 */
+.top { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 2; }
+.search { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 52px; background: #fff; border-radius: 16px; box-shadow: var(--shadow); }
+.search svg { color: var(--crimson); }
+.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; }
+.search:focus-within { outline: 2px solid var(--crimson); }
+.row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 10px 2px 4px; }
+#chips.more { mask-image: linear-gradient(90deg, #000 82%, transparent); }
+.chip { height: 40px; padding: 0 14px; border-radius: 999px; background: #fff; box-shadow: 0 1px 5px rgba(50,10,20,.16); white-space: nowrap; font-size: 15px; }
+.chip[aria-pressed="true"] { background: var(--crimson); color: #fff; font-weight: 600; }
+.zones { display: inline-flex; margin-top: 4px; padding: 3px; background: #fff; border-radius: 12px; box-shadow: var(--shadow); }
+.zones button { height: 36px; padding: 0 14px; border-radius: 9px; font-size: 14px; color: var(--sub); }
+.zones button[aria-pressed="true"] { background: var(--crimson-soft); color: var(--crimson-deep); font-weight: 700; }
+
+/* 하단 시트 */
+.sheet { position: absolute; left: 0; right: 0; bottom: 64px; height: 38%; z-index: 3; display: flex; flex-direction: column; background: var(--surface); border-radius: 24px 24px 0 0; box-shadow: 0 -6px 24px rgba(50,10,20,.14); transition: height .25s ease; }
+.sheet[data-size="peek"] { height: 76px; }
+.sheet[data-size="full"] { height: calc(100% - 80px); }
+.sheet.page { height: calc(100% - 64px); border-radius: 0; box-shadow: none; transition: none; }
+.grip { height: 44px; flex: none; display: grid; place-items: center; }
+.grip::before { content: ""; width: 40px; height: 5px; border-radius: 9px; background: #D6CFD1; }
+.sheet.page .grip { visibility: hidden; }
+.body { overflow-y: auto; padding: 0 20px 20px; }
+h1 { font-size: 20px; letter-spacing: -.02em; padding-bottom: 6px; }
+.note { color: var(--sub); font-size: 14px; }
+.list { list-style: none; }
+.item { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+.open { flex: 1; display: flex; gap: 14px; align-items: center; text-align: left; padding: 14px 0; min-width: 0; }
+.stub { width: 76px; height: 60px; flex: none; display: grid; place-items: center; text-align: center; border-radius: 12px; background: var(--crimson-soft); color: var(--crimson-deep); font-weight: 800; font-size: 17px; }
+.open strong { display: block; font-size: 17px; }
+.open span span { display: block; color: var(--sub); font-size: 14px; }
+.fav { width: 44px; height: 44px; display: grid; place-items: center; color: #8F8588; }
+.fav[aria-pressed="true"] { color: var(--crimson); }
+.fav[aria-pressed="true"] svg { fill: currentColor; }
+.empty { text-align: center; padding: 36px 0; color: var(--sub); }
+
+/* 상세: 쿠폰 */
+.head { display: flex; align-items: flex-start; gap: 8px; }
+.head > div { flex: 1; }
+.icon { width: 44px; height: 44px; display: grid; place-items: center; margin-left: -10px; }
+.ticket { position: relative; margin: 14px 0; border-radius: 18px; background: var(--crimson); color: #fff; }
+.ticket div { padding: 18px 20px; }
+.ticket div + div { position: relative; border-top: 2px dashed rgba(255,255,255,.55); font-size: 14px; padding-block: 12px; }
+.ticket div + div::before, .ticket div + div::after { content: ""; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); }
+.ticket div + div::before { left: -9px; } .ticket div + div::after { right: -9px; }
+.ticket b { display: block; font-size: 24px; line-height: 1.35; letter-spacing: -.02em; }
+dl { display: grid; grid-template-columns: 84px 1fr; row-gap: 10px; font-size: 15px; margin-bottom: 18px; }
+dt { color: var(--sub); }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border-radius: 14px; font-weight: 700; background: var(--crimson); color: #fff; }
+.btn.ghost { background: var(--fill); color: var(--ink); }
+label { display: block; font-weight: 700; margin: 12px 0 8px; }
+textarea { width: 100%; min-height: 140px; padding: 14px; border: 1px solid #CFC6C9; border-radius: 14px; resize: vertical; }
+.error { color: var(--crimson); font-size: 14px; min-height: 24px; }
+
+/* 하단 메뉴 */
+.tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; display: flex; background: #fff; border-top: 1px solid var(--line); z-index: 4; }
+.tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; color: var(--sub); }
+.tabs button[aria-selected="true"] { color: var(--crimson); font-weight: 700; }
+
+/* PC: 왼쪽 패널 (네이버 지도 웹 형식) */
+@media (min-width: 900px) {
+  .app { max-width: none; }
+  .map { left: 400px; }
+  .top { left: 416px; right: auto; width: 400px; }
+  .sheet, .sheet[data-size], .sheet.page { width: 400px; right: auto; top: 0; bottom: 64px; height: auto; border-radius: 0; box-shadow: var(--shadow); }
+  .grip { visibility: hidden; }
+  .tabs { width: 400px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.500-2.900-5.500 2.900 1-6.200L3 9.6l6.200-.900z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M12 21s7-6.200 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+</svg>
+
+<div class="app">
+  <div id="mapView">
+    <div class="map" aria-label="지도 (목업)">
+      <svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="400" height="800" fill="#EFEDE8"/>
+        <path d="M250 90h150v190H270z M20 400h110v110H20z" fill="#D5E5CB"/>
+        <path d="M-10 660C90 610 210 720 410 640v70C230 790 90 690-10 740z" fill="#C5DCEB"/>
+        <g stroke="#fff" fill="none"><path stroke-width="22" d="M-10 300 410 210M150-10 210 810"/><path stroke-width="9" d="M-10 180h420M-10 450 410 390M70-10 90 650M300-10 330 640M-10 560l420-30"/></g>
+      </svg>
+      <div id="pins"></div>
+    </div>
+    <div class="top">
+      <div class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="매장명 검색" aria-label="매장명 검색"></div>
+      <div class="row" id="chips"></div>
+      <div class="zones" id="zones" role="group" aria-label="구역 선택"></div>
+    </div>
+  </div>
+  <main class="sheet" id="sheet" data-size="half">
+    <button class="grip" id="grip" aria-label="목록 창 크기 바꾸기"></button>
+    <div class="body" id="body" aria-live="polite"></div>
+  </main>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="map" aria-selected="true"><svg><use href="#i-map"/></svg>지도</button>
+    <button role="tab" data-tab="online" aria-selected="false"><svg><use href="#i-globe"/></svg>온라인 제휴</button>
+    <button role="tab" data-tab="fav" aria-selected="false"><svg><use href="#i-star"/></svg>즐겨찾기</button>
+  </nav>
+</div>
+
+<script>
+// 더미 데이터. 실제 코드에서는 API 응답을 textContent로 출력한다(innerHTML 사용 금지).
+const P = (id, name, category, zone, short, benefit, condition, x, y) => ({ id, name, category, zone, short, benefit, condition, x, y });
+const partners = [
+  P(1, '샘플 국밥', '음식', '세종대', '10%', '전 메뉴 10% 할인', '학생증 제시', 28, 42),
+  P(2, '샘플 분식', '음식', '세종대', '음료', '2인 이상 음료 1개 제공', '학생증 제시', 62, 36),
+  P(3, '샘플 커피', '카페', '세종대', '-500원', '아메리카노 500원 할인', '학생증 제시', 47, 52),
+  P(4, '샘플 치과', '의료', '세종대', '20%', '스케일링 20% 할인', '예약 시 재학생임을 알림', 76, 47),
+  P(5, '샘플 헤어', '뷰티', '건대', '20%', '커트 20% 할인', '평일만 적용', 35, 39),
+  P(6, '샘플 메이크업', '뷰티', '건대', '10%', '헤어와 메이크업 10% 할인', '사전 예약', 68, 50),
+  P(7, '샘플 사진관', '문화', '성수', '-5천원', '증명사진 5,000원 할인', '학생증 제시', 42, 45),
+  P(10, '샘플 문구', '기타', '세종대', '5%', '문구류 5% 할인', '학생증 제시', 18, 49),
+  P(8, '샘플 인강', '교육', '온라인', '1개월', '1개월 무료 이용', '학교 이메일로 가입'),
+  P(9, '샘플 면접연습', '교육', '온라인', '2회', '모의 면접 2회 추가 제공', '제휴 링크로 가입'),
+];
+const PERIOD = '2027.03.01 ~ 2027.08.31';
+let favs;
+try { favs = new Set(JSON.parse(localStorage.getItem('favorites')) || []); } catch { favs = new Set(); }
+let tab = 'map', category = '전체', zone = '세종대', keyword = '', selected = null, mode = 'list';
+
+const $ = id => document.getElementById(id);
+const star = p => `<button class="fav" data-fav="${p.id}" aria-pressed="${favs.has(p.id)}" aria-label="${p.name} 즐겨찾기"><svg><use href="#i-star"/></svg></button>`;
+const back = `<button class="icon" data-back aria-label="뒤로"><svg><use href="#i-back"/></svg></button>`;
+
+function visible() {
+  if (tab === 'fav') return partners.filter(p => favs.has(p.id));
+  if (tab === 'online') return partners.filter(p => p.zone === '온라인');
+  // 검색 중에는 구역을 넘어 찾는다
+  return partners.filter(p => p.zone !== '온라인' && (keyword ? p.name.includes(keyword) : p.zone === zone) && (category === '전체' || p.category === category));
+}
+
+function listHTML(items) {
+  const title = tab === 'online' ? '온라인 제휴' : tab === 'fav' ? '즐겨찾기' : keyword ? '검색 결과' : `${zone} 주변 제휴`;
+  const empty = tab === 'fav' ? '저장한 매장이 없습니다.<br>매장의 별 모양을 눌러 저장해 보세요.' : '조건에 맞는 매장이 없습니다.<br>검색어나 업종을 바꿔 보세요.';
+  return `<h1>${title} ${items.length}곳</h1>` + (items.length ? `<ul class="list">${items.map(p => `
+    <li class="item"><button class="open" data-open="${p.id}"><span class="stub">${p.short}</span>
+      <span><strong>${p.name}</strong><span>${p.benefit}</span><span>${p.category}, ${p.zone}</span></span></button>${star(p)}</li>`).join('')}</ul>`
+    : `<p class="empty">${empty}</p>`);
+}
+
+function detailHTML(p) {
+  return `<div class="head">${back}<div><h1>${p.name}</h1><p class="note">${p.category}, ${p.zone}</p></div>${star(p)}</div>
+    <div class="ticket"><div><b>${p.benefit}</b></div><div>${p.condition}</div></div>
+    <dl><dt>제휴 기간</dt><dd>${PERIOD}</dd><dt>주소</dt><dd>${p.zone === '온라인' ? '온라인 전용' : '서울시 (더미 주소)'}</dd><dt>최종 확인</dt><dd>2027.03.02</dd><dt>출처</dt><dd>총학생회 공지 (더미)</dd></dl>
+    <button class="btn ghost" data-report>정보가 다르면 알려주세요</button>`;
+}
+
+function reportHTML(p) {
+  return `<div class="head">${back}<div><h1>정보 제보</h1><p class="note">${p.name}</p></div></div>
+    <form id="form" novalidate><label for="content">어떤 정보가 다른가요?</label>
+    <textarea id="content" maxlength="500" aria-describedby="help error"></textarea>
+    <p class="note" id="help">500자까지 쓸 수 있습니다. 개인정보는 적지 마세요.</p>
+    <p class="error" id="error" role="alert"></p>
+    <button class="btn">제보 보내기</button></form>`;
+}
+
+// 옆으로 더 볼 업종이 있을 때만 오른쪽 끝을 흐리게 한다
+const fade = () => { const c = $('chips'); c.classList.toggle('more', c.scrollLeft + c.clientWidth < c.scrollWidth - 1); };
+$('chips').addEventListener('scroll', fade);
+addEventListener('resize', fade);
+let listView = { top: 0, size: 'half' }; // 상세를 열기 전 목록 상태
+
+// 다시 그려도 누른 버튼에 초점이 남도록 위치와 data 속성을 기억한다
+function focusKey() {
+  const a = document.activeElement, d = a && a.tagName === 'BUTTON' && Object.entries(a.dataset)[0];
+  return d && `#${a.closest('[id]').id} [data-${d[0]}="${d[1]}"]`;
+}
+
+function render() {
+  const focused = focusKey();
+  const items = visible(), p = partners.find(x => x.id === selected);
+  $('mapView').hidden = tab !== 'map';
+  $('sheet').classList.toggle('page', tab !== 'map');
+  $('body').innerHTML = !p ? listHTML(items) : mode === 'report' ? reportHTML(p) : mode === 'done'
+    ? `<div class="empty"><h1>제보를 보냈습니다</h1><p>관리자가 확인한 뒤 반영합니다. (목업이므로 저장되지 않습니다.)</p></div><button class="btn" data-back>확인</button>`
+    : detailHTML(p);
+  $('pins').innerHTML = items.filter(x => x.x).map(x => `<button class="pin ${x.id === selected ? 'on' : ''}" style="left:${x.x}%;top:${x.y}%" data-open="${x.id}" aria-label="${x.name}, ${x.benefit}"><b>${x.short}</b></button>`).join('');
+  const here = partners.filter(x => x.zone !== '온라인' && (keyword || x.zone === zone));
+  $('chips').innerHTML = ['전체', ...new Set(here.map(x => x.category))].map(c => `<button class="chip" data-cat="${c}" aria-pressed="${c === category}">${c}</button>`).join('');
+  $('zones').innerHTML = ['세종대', '건대', '성수'].map(z => `<button data-zone="${z}" aria-pressed="${z === zone}">${z}</button>`).join('');
+  fade();
+  if (focused) (document.querySelector(focused) || document.querySelector('#body button'))?.focus({ preventScroll: true });
+}
+
+const reset = () => { selected = null; mode = 'list'; history.replaceState(null, ''); };
+// 상세와 제보 화면은 방문 기록에 남겨 휴대전화의 뒤로 가기로 돌아온다
+function go(id, next) {
+  selected = id; mode = next;
+  history.pushState({ id, mode }, '');
+}
+addEventListener('popstate', e => {
+  selected = e.state?.id ?? null;
+  mode = e.state?.mode ?? 'list';
+  $('sheet').dataset.size = selected ? 'full' : listView.size;
+  render();
+  $('body').scrollTop = selected ? 0 : listView.top;
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (b.id === 'grip') { const s = $('sheet'); s.dataset.size = { half: 'full', full: 'peek', peek: 'half' }[s.dataset.size]; return; }
+  if (d.fav) {
+    const id = Number(d.fav);
+    favs.has(id) ? favs.delete(id) : favs.add(id);
+    localStorage.setItem('favorites', JSON.stringify([...favs]));
+  } else if (d.open) {
+    if (selected) { selected = Number(d.open); mode = 'detail'; history.replaceState({ id: selected, mode }, ''); }
+    else { listView = { top: $('body').scrollTop, size: $('sheet').dataset.size }; go(Number(d.open), 'detail'); }
+    $('sheet').dataset.size = 'full';
+  }
+  else if (d.tab) { tab = d.tab; reset(); $('sheet').dataset.size = 'half'; document.querySelectorAll('[role=tab]').forEach(t => t.setAttribute('aria-selected', t === b)); }
+  else if (d.cat) { category = d.cat; reset(); }
+  else if (d.zone) { zone = d.zone; category = '전체'; keyword = $('q').value = ''; reset(); }
+  else if ('back' in d) return history.back();
+  else if ('report' in d) go(selected, 'report');
+  else return;
+  render();
+  if (d.open || 'report' in d) $('body').scrollTop = 0;
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!$('content').value.trim()) { $('error').textContent = '제보 내용을 입력해 주세요.'; $('content').focus(); return; }
+  mode = 'done'; history.replaceState({ id: selected, mode }, ''); render();
+});
+$('q').addEventListener('input', e => { keyword = e.target.value.trim(); reset(); render(); });
+history.replaceState(null, '');
+render();
+</script>
+</body>
+</html>

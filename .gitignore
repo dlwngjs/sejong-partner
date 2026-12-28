@@ -10,3 +10,6 @@
 # IDE
 .idea/
 *.iml
+
+# Claude instructions (local)
+CLAUDE.md

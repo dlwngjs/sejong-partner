@@ -5,3 +5,7 @@ spring:
     url: jdbc:mysql://localhost:3306/partner
     username: partner_app
     password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true

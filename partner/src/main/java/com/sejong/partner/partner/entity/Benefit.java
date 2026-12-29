@@ -14,4 +14,12 @@ public class Benefit {
 
     private String description;
     private String usageCondition;
+
+    protected Benefit(){}
+
+    public Benefit(Partnership partnership, String description, String usageCondition){
+        this.partnership = partnership;
+        this.description = description;
+        this.usageCondition = usageCondition;
+    }
 }

@@ -23,4 +23,19 @@ public class Partner {
     private BigDecimal latitude;
     @Column(precision = 10, scale = 7)
     private BigDecimal longitude;
+
+    protected Partner(){
+    }
+
+    public Partner(String name, String category, String region, String address, String websiteUrl,
+                   PartnerType type, BigDecimal latitude, BigDecimal longitude){
+        this.name = name;
+        this.category = category;
+        this.region = region;
+        this.address = address;
+        this.websiteUrl = websiteUrl;
+        this.type = type;
+        this.latitude = latitude;
+        this.longitude = longitude;
+    }
 }

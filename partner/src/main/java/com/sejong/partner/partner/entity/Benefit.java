@@ -26,4 +26,16 @@ public class Benefit {
         this.description = description;
         this.usageCondition = usageCondition;
     }
+
+    public Partnership getPartnership() {
+        return partnership;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public String getUsageCondition() {
+        return usageCondition;
+    }
 }

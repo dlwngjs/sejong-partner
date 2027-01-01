@@ -47,4 +47,20 @@ public class Partnership {
     public String getShortLabel() {
         return shortLabel;
     }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    public LocalDate getEndDate() {
+        return endDate;
+    }
+
+    public LocalDate getVerifiedAt() {
+        return verifiedAt;
+    }
+
+    public String getSourceUrl() {
+        return sourceUrl;
+    }
 }

@@ -75,4 +75,8 @@ public class Partner {
     public BigDecimal getLongitude() {
         return longitude;
     }
+
+    public String getAddress() {
+        return address;
+    }
 }

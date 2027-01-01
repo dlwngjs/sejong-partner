@@ -39,4 +39,12 @@ public class Partnership {
         this.shortLabel = shortLabel;
         this.sourceUrl = sourceUrl;
     }
+
+    public Partner getPartner() {
+        return partner;
+    }
+
+    public String getShortLabel() {
+        return shortLabel;
+    }
 }

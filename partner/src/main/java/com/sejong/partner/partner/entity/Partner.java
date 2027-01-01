@@ -47,4 +47,32 @@ public class Partner {
         this.latitude = latitude;
         this.longitude = longitude;
     }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public PartnerType getType() {
+        return type;
+    }
+
+    public String getRegion() {
+        return region;
+    }
+
+    public BigDecimal getLatitude() {
+        return latitude;
+    }
+
+    public BigDecimal getLongitude() {
+        return longitude;
+    }
 }

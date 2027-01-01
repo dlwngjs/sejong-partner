@@ -10,7 +10,7 @@ import java.util.List;
 public interface PartnershipRepository extends JpaRepository<Partnership, Long>{
     @Query("""
         select ps from Partnership ps join fetch ps.partner
-            where ps.startDate <= :today and ps.endDate >= :today
+            where ps.startDate <= :today and ps.endDate >= :today order by ps.endDate desc
     """)
     List<Partnership> findActive(@Param("today")LocalDate today);
 }

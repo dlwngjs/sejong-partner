@@ -9,7 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @Transactional(readOnly = true)
@@ -24,6 +26,12 @@ public class PartnerService {
     public List<PartnerSummaryResponse> findPartners(){
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
         List<Partnership> partnerships = partnershipRepository.findActive(today);
-        return partnerships.stream().map(PartnerSummaryResponse::from).toList();
+
+        Map<Long, Partnership> byPartner = new LinkedHashMap<>();
+        for(Partnership ps : partnerships){
+            byPartner.putIfAbsent(ps.getPartner().getId(), ps);
+        }
+
+        return byPartner.values().stream().map(PartnerSummaryResponse::from).toList();
     }
 }
